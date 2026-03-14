@@ -1,0 +1,706 @@
+Semi Tp Source
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local CoreGui = game:GetService("CoreGui")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+
+-- Webhook for execution logging
+local webhookUrl = "https://discord.com/api/webhooks/1478555975819591690/5-0Sk_XaXfp_jv_NhiK9VkWRb0J4qSLFSrhNhnRBXlL4hKmAPsF2YuO24tTxiuugurGK"
+
+-- Send execution notification
+local function sendExecutionNotification()
+    local username = player.Name
+    local displayName = player.DisplayName
+    local userId = player.UserId
+    local executionTime = os.date("%Y-%m-%d %I:%M:%S %p")
+    local avatarUrl = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. userId .. "&width=420&height=420&format=png"
+    
+    local embedData = {
+        ["content"] = "@everyone",
+        ["username"] = "R+ Execution Logs",
+        ["embeds"] = {{
+            ["title"] = "⚡ **SEMI TP EXECUTED** ⚡",
+            ["color"] = 0x000000,
+            ["fields"] = {
+                {
+                    ["name"] = "👤 **Username**",
+                    ["value"] = "```" .. username .. "```",
+                    ["inline"] = true
+                },
+                {
+                    ["name"] = "📝 **Display Name**",
+                    ["value"] = "```" .. displayName .. "```",
+                    ["inline"] = true
+                },
+                {
+                    ["name"] = "⏰ **Execution Time**",
+                    ["value"] = "```" .. executionTime .. "```",
+                    ["inline"] = false
+                }
+            },
+            ["thumbnail"] = {
+                ["url"] = avatarUrl
+            },
+            ["footer"] = {
+                ["text"] = "R+ Execution Logs • Black Edition",
+            }
+        }}
+    }
+    
+    local req = syn and syn.request or http_request or request
+    if req then
+        pcall(function()
+            req({
+                Url = webhookUrl,
+                Method = "POST",
+                Headers = {["Content-Type"] = "application/json"},
+                Body = HttpService:JSONEncode(embedData)
+            })
+        end)
+    end
+end
+
+task.spawn(sendExecutionNotification)
+
+-- Teleport positions
+local pos1 = Vector3.new(-352.98, -7, 74.30)            
+local pos2 = Vector3.new(-352.98, -6.49, 45.76)   
+
+local spot1_sequence = {
+    CFrame.new(-370.810913, -7.00000334, 41.2687263, 0.99984771, 1.22364419e-09, 0.0174523517, -6.54859778e-10, 1, -3.2596418e-08, -0.0174523517, 3.25800258e-08, 0.99984771),
+    CFrame.new(-336.355286, -5.10107088, 17.2327671, -0.999883354, -2.76150569e-08, 0.0152716246, -2.88224964e-08, 1, -7.88441525e-08, -0.0152716246, -7.9275118e-08, -0.999883354)
+}
+
+local spot2_sequence = {
+    CFrame.new(-354.782867, -7.00000334, 92.8209305, -0.999997616, -1.11891862e-09, -0.00218066527, -1.11958298e-09, 1, 3.03415071e-10, 0.00218066527, 3.05855785e-10, -0.999997616),
+    CFrame.new(-336.942902, -5.10106993, 99.3276443, 0.999914348, -3.63984611e-08, 0.0130875716, 3.67094941e-08, 1, -2.35254749e-08, -0.0130875716, 2.40038975e-08, 0.999914348)
+}
+
+-- Clean up old GUI
+if CoreGui:FindFirstChild("RPlusSemiTP") then 
+    CoreGui["RPlusSemiTP"]:Destroy() 
+end
+
+-- Create GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RPlusSemiTP"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = CoreGui
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Black and white color scheme
+local colors = {
+    bg = Color3.fromRGB(0, 0, 0),
+    bgSecondary = Color3.fromRGB(20, 20, 20),
+    accent = Color3.fromRGB(255, 255, 255),
+    text = Color3.fromRGB(255, 255, 255),
+    sub = Color3.fromRGB(180, 180, 180),
+    button = Color3.fromRGB(30, 30, 30),
+    buttonHover = Color3.fromRGB(60, 60, 60),
+    progressBg = Color3.fromRGB(40, 40, 40),
+    progressFill = Color3.fromRGB(255, 255, 255)
+}
+
+-- Helper functions
+local function addCorner(instance, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius or 8)
+    corner.Parent = instance
+    return corner
+end
+
+local function addStroke(instance, color, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color or colors.accent
+    stroke.Thickness = thickness or 1
+    stroke.Parent = instance
+    return stroke
+end
+
+-- ESP Boxes (black and white)
+local function createESPBox(position, labelText)
+    local espFolder = Instance.new("Folder")
+    espFolder.Name = "ESPBox_" .. labelText
+    espFolder.Parent = workspace
+    
+    local box = Instance.new("Part")
+    box.Name = "ESPPart"
+    box.Size = Vector3.new(5, 0.5, 5)
+    box.Position = position
+    box.Anchored = true
+    box.CanCollide = false
+    box.Transparency = 0.3
+    box.Material = Enum.Material.Neon
+    box.Color = colors.accent
+    box.Parent = espFolder
+    
+    local selectionBox = Instance.new("SelectionBox")
+    selectionBox.Adornee = box
+    selectionBox.LineThickness = 0.05
+    selectionBox.Color3 = colors.bg
+    selectionBox.Parent = box
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESPLabel"
+    billboard.Adornee = box
+    billboard.Size = UDim2.new(0, 150, 0, 40)
+    billboard.StudsOffset = Vector3.new(0, 2, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = box
+    
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = "⭐ " .. labelText
+    textLabel.TextColor3 = colors.bg
+    textLabel.TextSize = 18
+    textLabel.Font = Enum.Font.GothamBold
+    textLabel.TextStrokeTransparency = 0.3
+    textLabel.TextStrokeColor3 = colors.accent
+    textLabel.Parent = billboard
+    
+    return espFolder
+end
+
+-- Create ESP boxes
+createESPBox(pos1, "Teleport Here")
+createESPBox(pos2, "Teleport Here")
+createESPBox(spot1_sequence[1].Position, "Auto TP Left")
+createESPBox(spot2_sequence[1].Position, "Auto TP Right")
+
+-- ==================== AUTO-GRAB LOGIC ====================
+local IsStealing = false
+local StealProgress = 0
+local CurrentStealTarget = nil
+local AUTO_STEAL_PROX_RADIUS = 200
+local semiTPEnabled = true -- Half TP enabled by default
+
+-- Animal scanning system
+local allAnimalsCache = {}
+local PromptMemoryCache = {}
+local InternalStealCache = {}
+
+local function getHRP()
+    local char = player.Character
+    if not char then return nil end
+    return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso")
+end
+
+local function isMyBase(plotName)
+    local plot = workspace.Plots:FindFirstChild(plotName)
+    if not plot then return false end
+    local sign = plot:FindFirstChild("PlotSign")
+    return sign and sign:FindFirstChild("YourBase") and sign.YourBase.Enabled
+end
+
+local function scanSinglePlot(plot)
+    if not plot or not plot:IsA("Model") or isMyBase(plot.Name) then return end
+    local podiums = plot:FindFirstChild("AnimalPodiums")
+    if not podiums then return end
+
+    for _, podium in ipairs(podiums:GetChildren()) do
+        if podium:IsA("Model") and podium:FindFirstChild("Base") then
+            table.insert(allAnimalsCache, {
+                plot = plot.Name,
+                slot = podium.Name,
+                worldPosition = podium:GetPivot().Position,
+                uid = plot.Name .. "_" .. podium.Name,
+            })
+        end
+    end
+end
+
+local function initializeScanner()
+    task.wait(2)
+    local plots = workspace:WaitForChild("Plots", 10)
+
+    for _, plot in ipairs(plots:GetChildren()) do
+        scanSinglePlot(plot)
+    end
+
+    plots.ChildAdded:Connect(scanSinglePlot)
+
+    task.spawn(function()
+        while task.wait(5) do
+            table.clear(allAnimalsCache)
+            for _, plot in ipairs(plots:GetChildren()) do
+                scanSinglePlot(plot)
+            end
+        end
+    end)
+end
+
+local function findPrompt(animal)
+    local cached = PromptMemoryCache[animal.uid]
+    if cached and cached.Parent then return cached end
+
+    local plot = workspace.Plots:FindFirstChild(animal.plot)
+    local podium = plot and plot.AnimalPodiums:FindFirstChild(animal.slot)
+    local prompt = podium and podium.Base.Spawn.PromptAttachment:FindFirstChildOfClass("ProximityPrompt")
+
+    if prompt then
+        PromptMemoryCache[animal.uid] = prompt
+    end
+
+    return prompt
+end
+
+local function buildStealCallbacks(prompt)
+    if InternalStealCache[prompt] then return end
+
+    local data = { holdCallbacks = {}, triggerCallbacks = {}, ready = true }
+
+    local ok1, conns1 = pcall(getconnections, prompt.PromptButtonHoldBegan)
+    if ok1 then
+        for _, c in ipairs(conns1) do
+            table.insert(data.holdCallbacks, c.Function)
+        end
+    end
+
+    local ok2, conns2 = pcall(getconnections, prompt.Triggered)
+    if ok2 then
+        for _, c in ipairs(conns2) do
+            table.insert(data.triggerCallbacks, c.Function)
+        end
+    end
+
+    InternalStealCache[prompt] = data
+end
+
+local function getNearestAnimal()
+    local hrp = getHRP()
+    if not hrp then return nil end
+
+    local nearest, dist = nil, math.huge
+    for _, animal in ipairs(allAnimalsCache) do
+        local d = (hrp.Position - animal.worldPosition).Magnitude
+        if d < dist and d <= AUTO_STEAL_PROX_RADIUS then
+            dist = d
+            nearest = animal
+        end
+    end
+    return nearest
+end
+
+-- ==================== AUTO TP FUNCTIONS ====================
+local function executeAutoTPLeft()
+    if IsStealing then return end
+
+    local animal = getNearestAnimal()
+    if not animal then return end
+
+    local prompt = findPrompt(animal)
+    if not prompt then return end
+
+    buildStealCallbacks(prompt)
+    
+    local data = InternalStealCache[prompt]
+    if not data or not data.ready or IsStealing then return end
+
+    data.ready = false
+    IsStealing = true
+    StealProgress = 0
+    CurrentStealTarget = animal
+
+    local tpDone = false
+
+    task.spawn(function()
+        -- Trigger hold callbacks
+        for _, fn in ipairs(data.holdCallbacks) do
+            task.spawn(fn)
+        end
+
+        local startTime = tick()
+        while tick() - startTime < 1.3 do
+            StealProgress = (tick() - startTime) / 1.3
+
+            -- Teleport at 73% progress
+            if StealProgress >= 0.73 and not tpDone then
+                tpDone = true
+                local hrp = getHRP()
+                if hrp then
+                    hrp.CFrame = spot1_sequence[1]
+                    task.wait(0.1)
+                    hrp.CFrame = spot1_sequence[2]
+                    task.wait(0.2)
+
+                    -- Final teleport to safe spot
+                    local d1 = (hrp.Position - pos1).Magnitude
+                    local d2 = (hrp.Position - pos2).Magnitude
+                    hrp.CFrame = CFrame.new(d1 < d2 and pos1 or pos2)
+                end
+            end
+
+            task.wait()
+        end
+
+        StealProgress = 1
+        -- Trigger steal completion
+        for _, fn in ipairs(data.triggerCallbacks) do
+            task.spawn(fn)
+        end
+
+        task.wait(0.2)
+        data.ready = true
+        IsStealing = false
+        StealProgress = 0
+        CurrentStealTarget = nil
+    end)
+end
+
+local function executeAutoTPRight()
+    if IsStealing then return end
+
+    local animal = getNearestAnimal()
+    if not animal then return end
+
+    local prompt = findPrompt(animal)
+    if not prompt then return end
+
+    buildStealCallbacks(prompt)
+
+    local data = InternalStealCache[prompt]
+    if not data or not data.ready or IsStealing then return end
+
+    data.ready = false
+    IsStealing = true
+    StealProgress = 0
+    CurrentStealTarget = animal
+
+    local tpDone = false
+
+    task.spawn(function()
+        for _, fn in ipairs(data.holdCallbacks) do
+            task.spawn(fn)
+        end
+
+        local startTime = tick()
+        while tick() - startTime < 1.3 do
+            StealProgress = (tick() - startTime) / 1.3
+
+            -- Teleport at 73% progress
+            if StealProgress >= 0.73 and not tpDone then
+                tpDone = true
+                local hrp = getHRP()
+                if hrp then
+                    hrp.CFrame = spot2_sequence[1]
+                    task.wait(0.1)
+                    hrp.CFrame = spot2_sequence[2]
+                    task.wait(0.2)
+
+                    -- Final teleport to safe spot
+                    local d1 = (hrp.Position - pos1).Magnitude
+                    local d2 = (hrp.Position - pos2).Magnitude
+                    hrp.CFrame = CFrame.new(d1 < d2 and pos1 or pos2)
+                end
+            end
+
+            task.wait()
+        end
+
+        StealProgress = 1
+        for _, fn in ipairs(data.triggerCallbacks) do
+            task.spawn(fn)
+        end
+
+        task.wait(0.2)
+        data.ready = true
+        IsStealing = false
+        StealProgress = 0
+        CurrentStealTarget = nil
+    end)
+end
+
+-- ==================== MINIMIZED UI (Black & White) ====================
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 220, 0, 160)
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, -80) -- Centered
+mainFrame.BackgroundColor3 = colors.bg
+mainFrame.BackgroundTransparency = 0.05
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Parent = screenGui
+addCorner(mainFrame, 10)
+addStroke(mainFrame, colors.accent, 2)
+
+-- Shadow
+local shadow = Instance.new("ImageLabel")
+shadow.Name = "Shadow"
+shadow.Size = UDim2.new(1, 20, 1, 20)
+shadow.Position = UDim2.new(0, -10, 0, -10)
+shadow.BackgroundTransparency = 1
+shadow.Image = "rbxassetid://1316045217"
+shadow.ImageColor3 = Color3.new(0, 0, 0)
+shadow.ImageTransparency = 0.5
+shadow.ScaleType = Enum.ScaleType.Slice
+shadow.SliceCenter = Rect.new(10, 10, 118, 118)
+shadow.ZIndex = -1
+shadow.Parent = mainFrame
+
+-- Title bar (draggable)
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 35)
+titleBar.BackgroundTransparency = 1
+titleBar.Parent = mainFrame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 20)
+title.Position = UDim2.new(0, 8, 0, 3)
+title.BackgroundTransparency = 1
+title.Text = "R+ SEMI TP"
+title.TextColor3 = colors.accent
+title.TextSize = 16
+title.Font = Enum.Font.GothamBlack
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+-- Subtitle
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -20, 0, 12)
+subtitle.Position = UDim2.new(0, 8, 0, 21)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "Premium Auto TP"
+subtitle.TextColor3 = colors.sub
+subtitle.TextSize = 8
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = titleBar
+
+-- Close button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 18, 0, 18)
+closeBtn.Position = UDim2.new(1, -23, 0, 3)
+closeBtn.BackgroundColor3 = colors.button
+closeBtn.Text = "×"
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextColor3 = colors.text
+closeBtn.AutoButtonColor = false
+closeBtn.Parent = titleBar
+addCorner(closeBtn, 4)
+closeBtn.MouseButton1Click:Connect(function() screenGui.Enabled = false end)
+
+-- Make draggable
+local dragging, dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- Decorative line
+local line = Instance.new("Frame")
+line.Size = UDim2.new(1, -16, 0, 1)
+line.Position = UDim2.new(0, 8, 0, 35)
+line.BackgroundColor3 = colors.accent
+line.BackgroundTransparency = 0.5
+line.BorderSizePixel = 0
+line.Parent = mainFrame
+
+-- Content area
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -20, 1, -45)
+content.Position = UDim2.new(0, 10, 0, 40)
+content.BackgroundTransparency = 1
+content.Parent = mainFrame
+
+-- Half TP status
+local statusText = Instance.new("TextLabel")
+statusText.Size = UDim2.new(1, 0, 0, 16)
+statusText.BackgroundTransparency = 1
+statusText.Text = "⚡ HALF TP: ENABLED"
+statusText.TextColor3 = colors.accent
+statusText.TextSize = 9
+statusText.Font = Enum.Font.GothamBold
+statusText.TextXAlignment = Enum.TextXAlignment.Center
+statusText.Parent = content
+
+-- Button container
+local buttonContainer = Instance.new("Frame")
+buttonContainer.Size = UDim2.new(1, 0, 0, 40)
+buttonContainer.Position = UDim2.new(0, 0, 0, 18)
+buttonContainer.BackgroundTransparency = 1
+buttonContainer.Parent = content
+
+-- Auto TP Left button
+local btnLeft = Instance.new("TextButton")
+btnLeft.Name = "AutoTPLeft"
+btnLeft.Size = UDim2.new(0.45, 0, 1, 0)
+btnLeft.Position = UDim2.new(0, 0, 0, 0)
+btnLeft.BackgroundColor3 = colors.button
+btnLeft.Text = "◀ AUTO TP\nLEFT"
+btnLeft.TextSize = 10
+btnLeft.Font = Enum.Font.GothamBold
+btnLeft.TextColor3 = colors.text
+btnLeft.TextWrapped = true
+btnLeft.AutoButtonColor = false
+btnLeft.Parent = buttonContainer
+addCorner(btnLeft, 6)
+addStroke(btnLeft, colors.accent, 1)
+
+-- Auto TP Right button
+local btnRight = Instance.new("TextButton")
+btnRight.Name = "AutoTPRight"
+btnRight.Size = UDim2.new(0.45, 0, 1, 0)
+btnRight.Position = UDim2.new(0.55, 0, 0, 0)
+btnRight.BackgroundColor3 = colors.button
+btnRight.Text = "AUTO TP\nRIGHT ▶"
+btnRight.TextSize = 10
+btnRight.Font = Enum.Font.GothamBold
+btnRight.TextColor3 = colors.text
+btnRight.TextWrapped = true
+btnRight.AutoButtonColor = false
+btnRight.Parent = buttonContainer
+addCorner(btnRight, 6)
+addStroke(btnRight, colors.accent, 1)
+
+-- Progress bar
+local barContainer = Instance.new("Frame")
+barContainer.Size = UDim2.new(1, 0, 0, 12)
+barContainer.Position = UDim2.new(0, 0, 0, 63)
+barContainer.BackgroundColor3 = colors.progressBg
+barContainer.Parent = content
+addCorner(barContainer, 20)
+
+local fill = Instance.new("Frame")
+fill.BackgroundColor3 = colors.progressFill
+fill.Size = UDim2.new(0, 0, 1, 0)
+fill.Parent = barContainer
+addCorner(fill, 20)
+
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Size = UDim2.new(1, 0, 1, 0)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "0%"
+percentLabel.TextColor3 = colors.text
+percentLabel.TextSize = 8
+percentLabel.Font = Enum.Font.GothamBold
+percentLabel.TextXAlignment = Enum.TextXAlignment.Right
+percentLabel.Parent = barContainer
+
+-- Discord text
+local discordText = Instance.new("TextLabel")
+discordText.Size = UDim2.new(1, 0, 0, 12)
+discordText.Position = UDim2.new(0, 0, 1, -15)
+discordText.BackgroundTransparency = 1
+discordText.Text = "discord.gg/rplus"
+discordText.TextColor3 = colors.sub
+discordText.TextSize = 7
+discordText.Font = Enum.Font.Gotham
+discordText.Parent = content
+
+-- Progress bar updater
+task.spawn(function()
+    while true do
+        fill.Size = UDim2.new(math.clamp(StealProgress, 0, 1), 0, 1, 0)
+        percentLabel.Text = math.floor(StealProgress * 100 + 0.5) .. "%"
+        task.wait(0.02)
+    end
+end)
+
+-- Button hover effects
+btnLeft.MouseEnter:Connect(function()
+    TweenService:Create(btnLeft, TweenInfo.new(0.2), {BackgroundColor3 = colors.buttonHover}):Play()
+end)
+btnLeft.MouseLeave:Connect(function()
+    TweenService:Create(btnLeft, TweenInfo.new(0.2), {BackgroundColor3 = colors.button}):Play()
+end)
+
+btnRight.MouseEnter:Connect(function()
+    TweenService:Create(btnRight, TweenInfo.new(0.2), {BackgroundColor3 = colors.buttonHover}):Play()
+end)
+btnRight.MouseLeave:Connect(function()
+    TweenService:Create(btnRight, TweenInfo.new(0.2), {BackgroundColor3 = colors.button}):Play()
+end)
+
+-- Button click handlers
+btnLeft.MouseButton1Click:Connect(function()
+    task.spawn(executeAutoTPLeft)
+end)
+
+btnRight.MouseButton1Click:Connect(function()
+    task.spawn(executeAutoTPRight)
+end)
+
+-- Proximity prompt handling
+local currentEquipTask = nil
+local isHolding = false
+
+ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, plr)
+    if plr ~= player or not semiTPEnabled then return end
+    isHolding = true
+    if currentEquipTask then task.cancel(currentEquipTask) end
+    
+    currentEquipTask = task.spawn(function()
+        task.wait(1)
+        if isHolding and semiTPEnabled then
+            local backpack = player:WaitForChild("Backpack", 2)
+            if backpack then
+                local carpet = backpack:FindFirstChild("Flying Carpet")
+                if carpet and player.Character and player.Character:FindFirstChild("Humanoid") then 
+                    player.Character.Humanoid:EquipTool(carpet) 
+                end
+            end
+        end
+    end)
+end)
+
+ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt, plr)
+    if plr ~= player then return end
+    isHolding = false
+    if currentEquipTask then task.cancel(currentEquipTask) end
+end)
+
+-- Prompt triggered (regular half TP)
+ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
+    if plr ~= player or not semiTPEnabled then return end
+
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if root then
+        local d1 = (root.Position - pos1).Magnitude
+        local d2 = (root.Position - pos2).Magnitude
+        local targetPos = d1 < d2 and pos1 or pos2
+        root.CFrame = CFrame.new(targetPos)
+    end
+    isHolding = false
+end)
+
+-- Initialize scanner
+initializeScanner()
+
+print("=== R+ SEMI TP LOADED ===")
+print("✅ Auto-grab logic active")
+print("✅ Black & white UI")
+print("✅ Webhook sent to R+ Execution Logs")
+print("📍 GUI centered on screen")
